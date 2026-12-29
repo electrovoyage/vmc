@@ -1,0 +1,4 @@
+/.venv
+/bigtest.ast
+/comments.vmc
+/__pycache__

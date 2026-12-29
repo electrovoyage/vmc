@@ -1,0 +1,18 @@
+instance andGate {
+    Input[InputCount] trueSets("set#True");
+    Input[InputCount] falseSets("set#False");
+
+    Output changedToTrue;
+    Output changedToFalse;
+
+    Counter count;
+    Entity<logic_branch> currentState;
+
+    <foreach trueSet : trueSets>
+    trueSet -> {
+        Counter++;
+    }
+
+    count.OnHitMax -> changedToTrue;
+    count.OnChangedFromMax -> changedToFalse;
+}

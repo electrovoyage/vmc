@@ -1,0 +1,74 @@
+start: instance+
+instance: instancetempls* "instance" instance_name subclassdecl? "{" statement+ "}"
+instance_name: NAME
+
+instancetempls: "<template " instancetempltype ">"
+?instancetempltype: inttempl | parmtempl
+
+inttempl: "int" NAME
+parmtempl: "parm" PARMNAME
+
+subclassdecl: "extends" NAME
+
+statement: variable_definition | input_function_definition
+variable_definition: vartype NAME variable_initializer? ";"
+variable_initializer: variable_assignment | func_call_args_block
+variable_assignment: floatassignment | boolassignment | extern_entity
+
+floatassignment: "=" FLOAT_VALUE
+boolassignment: "=" BOOL_VALUE
+extern_entity: "= extern(" ESCAPED_STRING ")"
+vartype: basicvartype | arraytype
+arraytype: basicvartype "[" arraysize "]"
+// array sizes are always constant, size is defined by numeric literal
+// or template parameter
+arraysize: FLOAT_VALUE | NAME
+// NAME covers special cases like "Counter" which wraps math_counter
+basicvartype: "float" | "bool" | "int" | entity_class | NAME
+entity_class: "Entity<" NAME ">"
+func_call_args_block: "(" func_arguments ")"
+func_arguments: (ANY_VALUE ",")* ANY_VALUE
+
+input_function_definition: function_mutator_decl* any_input "->" input_effect
+function_mutator_decl: "<" function_mutator ">"
+// TODO: more mutators.
+// e.g. enable_if
+?function_mutator: foreach_mutator
+foreach_mutator: "foreach" NAME ":" NAME
+
+any_input: defined_input | entity_input
+defined_input: NAME
+entity_input: NAME "." NAME
+input_effect: entity_output_effect | instance_output_effect | function_body
+entity_output: entity_input
+instance_output_effect: NAME ";"
+entity_output_effect: entity_output ";"
+
+function_body: "{" function_statement* "}"
+// TODO: statements can be far more.
+function_statement: var_inplace_unary_op_post
+                  | var_inplace_unary_op_pre
+var_inplace_unary_op_post: NAME INPLACE_UNARY_OP ";"
+var_inplace_unary_op_pre: INPLACE_UNARY_OP NAME ";"
+
+BOOL_VALUE: "true" | "false"
+FLOAT_VALUE: /%d+(\.%d+)?/
+STRING_VALUE: ESCAPED_STRING
+ANY_VALUE: BOOL_VALUE | FLOAT_VALUE | STRING_VALUE
+
+INPLACE_UNARY_OP: "++" | "--"
+NAME: /[a-zA-Z\_]\w*/
+PARMNAME: "$" NAME
+NEWLINE: "\n" | "\r"
+COMMENTS: SINGLELINE_COMMENT | MULTILINE_COMMENT
+SINGLELINE_COMMENT: "//" /.*/ NEWLINE
+// Asterisk already implies optional, but it's greedy. Question mark undoes that.
+// This means /* ... */ /* ... */ isn't picked up as one big multiline comment
+MULTILINE_COMMENT: "/*" /.*?/s "*/"
+
+%import common.WS
+%import common.ESCAPED_STRING
+
+%ignore WS
+%ignore NEWLINE
+%ignore COMMENTS
