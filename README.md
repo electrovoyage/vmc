@@ -1,0 +1,2 @@
+# vmc
+VMC (Valve Map C - derived from VMF) is a parametric Source Engine instance generator that works similar to OpenSCAD - define your logic in a C-like programming language and it compiles to Hammer logic.
