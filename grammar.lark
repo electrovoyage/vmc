@@ -24,9 +24,9 @@ arraytype: basicvartype "[" arraysize "]"
 // or template parameter
 arraysize: FLOAT_VALUE | NAME
 // NAME covers special cases like "Counter" which wraps math_counter
-basicvartype: "float" | "bool" | "int" | entity_class | NAME
+basicvartype: SIMPLEDATATYPE | entity_class | NAME
 entity_class: "Entity<" NAME ">"
-func_call_args_block: "(" func_arguments ")"
+?func_call_args_block: "(" func_arguments ")"
 func_arguments: (ANY_VALUE ",")* ANY_VALUE
 
 input_function_definition: function_mutator_decl* any_input "->" input_effect
@@ -52,10 +52,11 @@ var_inplace_unary_op_post: NAME INPLACE_UNARY_OP ";"
 var_inplace_unary_op_pre: INPLACE_UNARY_OP NAME ";"
 
 BOOL_VALUE: "true" | "false"
-FLOAT_VALUE: /%d+(\.%d+)?/
+FLOAT_VALUE: /\d+(\.\d+)?/
 STRING_VALUE: ESCAPED_STRING
 ANY_VALUE: BOOL_VALUE | FLOAT_VALUE | STRING_VALUE
 
+SIMPLEDATATYPE: "float" | "bool" | "int"
 INPLACE_UNARY_OP: "++" | "--"
 NAME: /[a-zA-Z\_]\w*/
 PARMNAME: "$" NAME

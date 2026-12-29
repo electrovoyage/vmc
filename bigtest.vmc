@@ -1,3 +1,4 @@
+<template int InputCount>
 instance andGate {
     Input[InputCount] trueSets("set#True");
     Input[InputCount] falseSets("set#False");
@@ -5,8 +6,11 @@ instance andGate {
     Output changedToTrue;
     Output changedToFalse;
 
-    Counter count;
-    Entity<logic_branch> currentState;
+    Counter count(0, 10);
+    //Entity<logic_branch> currentState;
+    bool isGoofy = true;
+    int important = 69;
+    float alsoImportant = 420.69;
 
     <foreach trueSet : trueSets>
     trueSet -> {
