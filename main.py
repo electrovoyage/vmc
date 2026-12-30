@@ -2,6 +2,7 @@ from vmccallable import VMCCallable
 from lark import Lark, Tree, Token
 from special_entities import *
 import lark.exceptions
+import variable_entity
 from instance import *
 import constructor
 import datatypes
@@ -20,6 +21,17 @@ args = parser.parse_args()
 
 with open("grammar.lark", "r") as f:
     lexer = Lark(f.read(), propagate_positions=True)
+    
+def realizeScopeVariables(scope: datatypes.Scope, prefix: str, instance: Instance):
+    for name, var in scope.items():
+        # Do not create containers for I/O and logic entities
+        if type(var.value).__name__ not in datatypes.basicDataTypes: continue
+        
+        varEntType = variable_entity.pyTypeToVarEntType.get(type(var.value), None)
+        if varEntType is None:
+            raise NotImplementedError(f'realizeScopeVariables cannot place variable of type {type(var.value)}')
+        
+        varEntType(instance, f'var {prefix}::{name}', var.value)
     
 def buildStatementBlock(statements: list[Tree], instance: Instance, instanceScope: datatypes.Scope, outerScope: datatypes.Scope, caller: VMCEntity, callerOutput: str, nodeName: str, delay: float = 0) -> tuple[VMCEntity, str]:
     innerScope: datatypes.Scope = {}
@@ -67,6 +79,7 @@ def buildStatementBlock(statements: list[Tree], instance: Instance, instanceScop
             case unknown_func_statement_type:
                 raise NotImplementedError(f'unknown function statement type {unknown_func_statement_type}')
             
+    realizeScopeVariables(innerScope, thisNodeName, instance)
     return (entryPoint, "Trigger")
     
 def processInputFunction(statement: Tree, instance: Instance, scope: datatypes.Scope):
@@ -164,6 +177,9 @@ def processStatement(statement: Tree, instance: Instance, scope: datatypes.Scope
             varName = str(varData[1])
             varInitializer = varData[2] if len(varData) == 3 else None
             
+            if varName in scope.keys():
+                raise NameError(f'a variable named {varName} already exists in the current scope')
+            
             isArray, realDataType = datatypes.getRealDataType(varType)
             arrSize: int | str = None
             
@@ -250,7 +266,7 @@ def processStatement(statement: Tree, instance: Instance, scope: datatypes.Scope
             else:
                 # No initializer was provided, but basic types (int, float, bool, string)
                 # need defaults and inputs/outputs need to be defined.
-                if pyBaseDataType in datatypes.basicDataTypes:
+                if pyBaseDataType.__name__ in datatypes.basicDataTypes:
                     # int() = 0; float() = 0.0; str() = ''; bool() = False
                     varValue = [pyBaseDataType()] * arrSize if \
                         isArray else pyBaseDataType()
@@ -285,6 +301,12 @@ def processInstance(data: Tree, filename: str):
             print(f'[{filename}:{statement.meta.line}] error: {e.args[0]}')
             sys.exit(3)
             
+    print('- realizing instance variables')
+    realizeScopeVariables(instanceScope, "", instance)
+    
+    print('- connecting instance I/O')
+    instance.connect_io()
+            
     if args.full_dump_filename:
         with open(args.full_dump_filename, 'a') as dump:
             dump.write(f'\nFile: {filename}\n')
@@ -310,8 +332,18 @@ def processInstance(data: Tree, filename: str):
             if entities_written == 0: dump.write('  <none>\n')
             
             dump.write('Connections:\n')
+            connection_infos: list[tuple[str, str]] = []
             for connection in instance.connections:
-                dump.write(f'  {connection.originator.targetname}.{connection.output} -> {connection.target.targetname}.{connection.input_}\n')
+                connection_infos.append((f'  {connection.originator.targetname}.{connection.output}', f'{connection.target.targetname}.{connection.input_}'))
+                
+            if len(connection_infos) == 0: dump.write('<none>\n')
+            else:
+                longest_left_column = max([len(i[0]) for i in connection_infos])
+                for (left, right) in connection_infos:
+                    dump.write(left.ljust(longest_left_column, ' '))
+                    dump.write(' -> ')
+                    dump.write(right)
+                    dump.write('\n')
             
     elif args.dump_instance_scope:
         print('- dumping scope')

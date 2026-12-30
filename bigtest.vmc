@@ -4,6 +4,7 @@ instance delayedRetrigger {
     Output out;
 
     //in->out;
+    int test;
 
     in -> {
         out();

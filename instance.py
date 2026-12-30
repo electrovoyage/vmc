@@ -58,6 +58,7 @@ class Instance:
     connections: list[Connection]
     
     proxy: InstanceProxy
+    auto: VMCEntity
     template_modifiers: list[InstanceModifier]
     
     def __init__(this, name: str):
@@ -68,9 +69,33 @@ class Instance:
         this.name = name
         
         this.proxy = InstanceProxy(this)
+        this.auto = VMCEntity(
+            False,
+            {"targetname": "auto"},
+            this,
+            "logic_auto")
         
     def __repr__(this) -> str:
         return f'<Instance {this.name}>'
+    
+    def connect_io(this):
+        '''
+        Create connections between inputs/outputs and proxy.
+        '''
+        for input in this.inputs:
+            this.connections.append(Connection(
+                this.proxy,
+                "OnProxyRelay",
+                input,
+                "Trigger"
+            ))
+        for output in this.outputs:
+            this.connections.append(Connection(
+                output,
+                "OnTrigger",
+                this.proxy,
+                "ProxyRelay"
+            ))
         
     def resolveTemplateParameter[T](this, name: str) -> T:
         raise NotImplementedError("template parameters are currently unsupported")

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional, Any
 
 @dataclass(slots=True)
 class VMCEntity:
@@ -26,7 +27,7 @@ class VMCEntity:
         return self.keyvalues.get("targetname", None)
     
 @dataclass(slots=True)
-class Connection:
+class Connection[T]:
     '''
     Representation of what's an input for one entity and an output for another.
     '''
@@ -36,3 +37,5 @@ class Connection:
     
     target: VMCEntity
     input_: str
+    parameterOverride: Optional[T] = None
+    
