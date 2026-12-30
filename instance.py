@@ -1,4 +1,4 @@
-from special_entities import CompRelayEntity, InstanceProxy
+from special_entities import CompRelayEntity
 from typing import TypeVar
 from entity import *
 import constructor
@@ -6,32 +6,35 @@ import constructor
 Instance = type
 T = TypeVar("T")
 
-class InstanceOutput(CompRelayEntity):
+class InstanceIOEntity:
+    '''
+    Empty class for easier differentiation of instance I/O from normal entities.
+    '''
+    
+class InstanceProxy(VMCEntity, InstanceIOEntity):
+    '''
+    Representation of `func_instance_io_proxy`.
+    '''
+    classname = "func_instance_io_proxy"
+    
+    def __init__(self, parent: object):
+        super().__init__(True, {"targetname": "proxy"}, parent, self.classname)
+
+class InstanceOutput(CompRelayEntity, InstanceIOEntity):
     '''
     Named instance output, represented by a `comp_relay` firing at the proxy.
     '''
-    def __init__(self, targetname: str, parent: Instance):
+    def __init__(this, targetname: str, parent: Instance):
         super().__init__(targetname, 0, True, parent, False)
-        
-        parent.connections.append(Connection(
-            self,
-            "OnTrigger",
-            parent.proxy,
-            "ProxyRelay"
-        ))
+        parent.outputs.append(this)
 
-class InstanceInput(CompRelayEntity):
+class InstanceInput(CompRelayEntity, InstanceIOEntity):
     '''
     Named instance input, represented by a `comp_relay` receiving inputs from the proxy.
     '''
     def __init__(this, targetname: str, parent: Instance):
         super().__init__(targetname, 0, True, parent, False)
-        parent.connections.append(Connection(
-            parent.proxy,
-            "OnProxyRelay",
-            this,
-            "Trigger"
-        ))
+        parent.inputs.append(this)
     
 class InstanceModifier:
     # TODO: stub!

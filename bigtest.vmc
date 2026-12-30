@@ -1,23 +1,17 @@
 //template <int InputCount>
-instance andGate {
-    Input[2] trueSets("set#True");
-    Input[2] falseSets("set#False");
-    Input reset;
+instance delayedRetrigger {
+    Input in;
+    Output out;
 
-    Output changedToTrue;
-    Output changedToFalse;
+    in->out;
 
-    //Counter count(0, 10);
-    Entity<logic_branch> currentState = extern("branchie");
-    bool isGoofy = true;
-    int important = 69;
-    float alsoImportant = 420.69;
-
-    <foreach trueSet : trueSets>
-    trueSet -> {
-        Counter++;
-    }
-
-    count.OnHitMax -> changedToTrue;
-    count.OnChangedFromMax -> changedToFalse;
+    /*in -> {
+        out();
+        /*delayed(3.0) {
+            out();
+            delayed(3.0) {
+                out();
+            }
+        }
+    }*/
 }

@@ -17,15 +17,6 @@ class CompRelayEntity(VMCEntity):
         }
         super().__init__(extern, kv, parent, "comp_relay")
         
-class InstanceProxy(VMCEntity):
-    '''
-    Representation of `func_instance_io_proxy`.
-    '''
-    classname = "func_instance_io_proxy"
-    
-    def __init__(self, parent: object):
-        super().__init__(True, {"targetname": "proxy"}, parent, self.classname)
-        
 class LogicEntityWrapper(VMCEntity):
     '''
     Wrapper class around a logic entity, providing more convenient

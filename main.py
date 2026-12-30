@@ -15,7 +15,78 @@ args = parser.parse_args()
 
 with open("grammar.lark", "r") as f:
     lexer = Lark(f.read(), propagate_positions=True)
+    
+def processInputFunction(statement: Tree, instance: Instance, scope: dict[str, object]):
+    '''
+    Process one input function, as defined in the grammar file.
+    '''
+    funcdefnode = statement.children[0]
+    if len(funcdefnode.children) > 2:
+        *mutators, inputnode, effectnode = funcdefnode.children
+    else:
+        inputnode, effectnode = funcdefnode.children
         
+    # Find originator
+    originator: VMCEntity
+    originator_output: str
+    originator_node: Tree | Token = inputnode.children[0].children[0]
+    originator_type = str(inputnode.children[0].data)
+    originator_name = str(originator_node)
+    
+    match originator_type:
+        case "defined_input":
+            for input in instance.inputs:
+                if input.targetname == originator_name:
+                    originator = input
+                    originator_output = "OnTrigger"
+                    break
+            else:
+                raise NameError(f'instance input {originator_name!r} not defined')
+        case "entity_input":
+            target, output = inputnode.children[0].children
+
+            error_msg = f'entity {str(target)!r} not defined'
+            for entity in instance.entities:
+                if issubclass(type(entity), InstanceIOEntity): continue
+                if entity.targetname != target: continue
+                if entity.extern:
+                    error_msg += ' in instance (cannot add outputs to extern entities)'
+                    continue
+                
+                # Whatever entity we've found is NOT instance I/O, is NOT extern and is named correctly.
+                # That means we've found the one and can break.
+                originator = entity
+                originator_output = output
+                break
+            else:
+                raise NameError(error_msg)
+        case unknown:
+            raise NotImplementedError(f"unknown input type {unknown!r}")
+    
+    # Find or compile target
+    effect_type_node = effectnode.children[0]
+    effect_type = effect_type_node.data
+    
+    targetEnt: VMCEntity
+    targetInput: str
+    
+    match effect_type:
+        case "instance_output_effect":
+            outputName: str = str(effect_type_node.children[0])
+            for output in instance.outputs:
+                if output.targetname == outputName:
+                    targetEnt = output
+                    targetInput = "Trigger"
+                    break
+            else:
+                raise NameError(f'instance output {outputName!r} not defined')
+        case "function_body":
+            raise NotImplementedError("functions are not ready yet")
+        
+    # We know who starts the function and its effect, so all that's
+    # left to do is link the cause and effect.
+    newConnection = Connection(originator, originator_output, targetEnt, targetInput)
+    instance.connections.append(newConnection)
         
 def processStatement(statement: Tree, instance: Instance, scope: dict[str, object]):
     '''
@@ -133,6 +204,10 @@ def processStatement(statement: Tree, instance: Instance, scope: dict[str, objec
                     raise ValueError(f'type {dataTypeName} cannot be default-initialized (are you missing a constructor call or assignment?)')
                         
             scope[varName] = pyDataType[pyBaseDataType](varName, varValue)
+        case "input_function_definition":
+            processInputFunction(statement, instance, scope)    
+        case other_type:
+            raise NotImplementedError(f'statement type {other_type} unimplemented')
         
 def processInstance(data: Tree, filename: str):
     name = str(next(data.find_data("instance_name")).children[0])

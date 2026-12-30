@@ -13,6 +13,14 @@ class VMCEntity:
             
     _classname: str
     
+    def __init__(this, extern: bool, keyvalues: dict[str, str], parent: object, _classname: str):
+        this.extern = extern
+        this.keyvalues = keyvalues
+        this.parent = parent
+        this._classname = _classname
+        
+        parent.entities.append(this)
+    
     @property
     def targetname(self) -> str:
         return self.keyvalues.get("targetname", None)

@@ -31,7 +31,7 @@ parametric_size: NAME
 basicvartype: SIMPLEDATATYPE | entity_class | NAME
 entity_class: "Entity<" NAME ">"
 ?func_call_args_block: "(" func_arguments ")"
-func_arguments: (any_value ",")* any_value
+func_arguments: ((any_value ",")* any_value)?
 ?any_value: INT_VALUE | FLOAT_VALUE | BOOL_VALUE | STRING_VALUE
 
 input_function_definition: function_mutator_decl* any_input "->" input_effect
@@ -51,10 +51,12 @@ entity_output_effect: entity_output ";"
 
 function_body: "{" function_statement* "}"
 // TODO: statements can be far more.
-function_statement: var_inplace_unary_op_post
+?function_statement: var_inplace_unary_op_post
                   | var_inplace_unary_op_pre
+                  | function_call
 var_inplace_unary_op_post: NAME INPLACE_UNARY_OP ";"
 var_inplace_unary_op_pre: INPLACE_UNARY_OP NAME ";"
+function_call: NAME func_call_args_block ";"
 
 BOOL_VALUE: "true" | "false"
 INT_VALUE: /\d+/
