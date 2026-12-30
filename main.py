@@ -1,7 +1,8 @@
+from special_entities import *
 from lark import Lark, Tree
-from instance import *
 from typing import Any
-
+from instance import *
+import constructor
 import datatypes
 
 with open("grammar.lark", "r") as f:
@@ -23,24 +24,57 @@ def processStatement(statement: Tree, instance: Instance, scope: dict[str, objec
             varInitializer = varData[2] if len(varData) == 3 else None
             
             isArray, realDataType = datatypes.getRealDataType(varType)
+            arrSize: int | str = None
+            
+            if isArray:
+                arrSize = datatypes.getArraySize(varType)
+            
             # Only needed for Entity<T>
             classname: str = None
             if isinstance(realDataType, tuple):
                 realDataType, classname = realDataType
-            pyBaseDataType = datatypes.registeredDataTypes.get(realDataType, None)
+            pyBaseDataType: type = datatypes.registeredDataTypes.get(realDataType, None)
             
             if pyBaseDataType is None:
                 raise TypeError(f'undefined type {realDataType}')
             
-            pyDataType = list[pyBaseDataType] if isArray else pyBaseDataType
+            pyDataType = datatypes.ArrayVariable if isArray else datatypes.Variable
+            dataTypeName = realDataType + ('[]' if isArray else '')
             
-            varValue: varType = None
-            if issubclass(pyDataType, LogicEntityWrapper):
-                varValue = pyDataType(varName, instance)
+            prettyPrintDataType = realDataType + (f'[{arrSize}]' if isArray else '')
+            print(f'  - variable {prettyPrintDataType} {varName}')
             
-            print(varName, pyDataType.__name__)
-            variable = datatypes.Variable[pyDataType](varName)
-            scope[varName] = variable
+            varValue: object = None
+            if varInitializer:
+                print('    - processing initializer')
+                initializerNode: Tree = varInitializer.children[0]
+                initializerType = initializerNode.data
+                match initializerType:
+                    case "func_arguments":
+                        args = initializerNode.children
+                        pyArgs = datatypes.convertArguments(args)
+                        requiredTypes = tuple(type(i) for i in pyArgs)
+                        requiredTypeNames = tuple(i.__name__ for i in requiredTypes)
+                        print(f'      - lookup constructor ({', '.join(requiredTypeNames)})')
+                        
+                        ctorOverloads = constructor.registeredConstructors.get(dataTypeName, [])
+                        for overload in ctorOverloads:
+                            if overload.arguments == requiredTypes:
+                                kwargs = {
+                                    "parent": instance
+                                }
+                                if isArray:
+                                    kwargs["size"] = arrSize if isinstance(arrSize, int) else instance.resolveTemplateParameter[int](arrSize)
+                                varValue = overload.method(*pyArgs, **kwargs)
+                                
+                                break
+                        else:
+                            candidates = [
+                                '- (' + ', '.join([i.__name__ for i in consideredOverload.arguments]) + ')' for consideredOverload in ctorOverloads
+                            ]
+                            raise TypeError(f"no appropriate constructor found for {dataTypeName}({', '.join(requiredTypeNames)}). Candidates:\n{'\n'.join(candidates)}")
+                        
+            scope[varName] = pyDataType[pyBaseDataType](varName, varValue)
         
 def processInstance(data: Tree):
     name = str(next(data.find_data("instance_name")).children[0])

@@ -13,21 +13,25 @@ subclassdecl: "extends" NAME
 statement: variable_definition | input_function_definition
 variable_definition: vartype NAME variable_initializer? ";"
 variable_initializer: variable_assignment | func_call_args_block
-variable_assignment: floatassignment | boolassignment | extern_entity
+variable_assignment: intassignment | floatassignment | boolassignment | extern_entity
 
 floatassignment: "=" FLOAT_VALUE
 boolassignment: "=" BOOL_VALUE
+intassignment: "=" INT_VALUE
 extern_entity: "= extern(" ESCAPED_STRING ")"
 vartype: basicvartype | arraytype
 arraytype: basicvartype "[" arraysize "]"
 // array sizes are always constant, size is defined by numeric literal
 // or template parameter
-arraysize: FLOAT_VALUE | NAME
+arraysize: literal_int_size | parametric_size
+literal_int_size: INT_VALUE
+parametric_size: NAME
 // NAME covers special cases like "Counter" which wraps math_counter
 basicvartype: SIMPLEDATATYPE | entity_class | NAME
 entity_class: "Entity<" NAME ">"
 ?func_call_args_block: "(" func_arguments ")"
-func_arguments: (ANY_VALUE ",")* ANY_VALUE
+func_arguments: (any_value ",")* any_value
+?any_value: INT_VALUE | FLOAT_VALUE | BOOL_VALUE | STRING_VALUE
 
 input_function_definition: function_mutator_decl* any_input "->" input_effect
 function_mutator_decl: "<" function_mutator ">"
@@ -52,9 +56,9 @@ var_inplace_unary_op_post: NAME INPLACE_UNARY_OP ";"
 var_inplace_unary_op_pre: INPLACE_UNARY_OP NAME ";"
 
 BOOL_VALUE: "true" | "false"
-FLOAT_VALUE: /\d+(\.\d+)?/
+INT_VALUE: /\d+/
+FLOAT_VALUE: /\d+\.\d+/
 STRING_VALUE: ESCAPED_STRING
-ANY_VALUE: BOOL_VALUE | FLOAT_VALUE | STRING_VALUE
 
 SIMPLEDATATYPE: "float" | "bool" | "int"
 INPLACE_UNARY_OP: "++" | "--"

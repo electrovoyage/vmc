@@ -1,13 +1,13 @@
-<template int InputCount>
+//<template int InputCount>
 instance andGate {
-    Input[InputCount] trueSets("set#True");
-    Input[InputCount] falseSets("set#False");
+    Input[2] trueSets("set#True");
+    Input[2] falseSets("set#False");
 
     Output changedToTrue;
     Output changedToFalse;
 
     Counter count(0, 10);
-    //Entity<logic_branch> currentState;
+    Entity<logic_branch> currentState = extern("branchie");
     bool isGoofy = true;
     int important = 69;
     float alsoImportant = 420.69;
