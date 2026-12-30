@@ -29,6 +29,7 @@ class InstanceOutput(CompRelayEntity, InstanceIOEntity, VMCCallable):
         parent.outputs.append(this)
         
     def __call__(this, *args, caller: VMCEntity, callerOutput: str, **kwargs):
+        this.parent: Instance
         this.parent.connections.append(Connection(
             caller,
             callerOutput,

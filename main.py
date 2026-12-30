@@ -21,8 +21,11 @@ args = parser.parse_args()
 with open("grammar.lark", "r") as f:
     lexer = Lark(f.read(), propagate_positions=True)
     
-def buildStatementBlock(statements: list[Tree], instance: Instance, instanceScope: datatypes.Scope, outerScope: datatypes.Scope, caller: VMCEntity, callerNextOutput: str):
+def buildStatementBlock(statements: list[Tree], instance: Instance, instanceScope: datatypes.Scope, outerScope: datatypes.Scope, caller: VMCEntity, callerOutput: str, nodeName: str, delay: float = 0) -> tuple[VMCEntity, str]:
     innerScope: datatypes.Scope = {}
+    thisNodeName = f'{nodeName}-l{statements[0].meta.line}:{statements[-1].meta.end_line}'
+    entryPoint = CompRelayEntity(thisNodeName, delay, False, instance, False)
+    
     for statement in statements:
         statement_type = statement.data
         statement_data = statement.children
@@ -37,19 +40,33 @@ def buildStatementBlock(statements: list[Tree], instance: Instance, instanceScop
                 elif not issubclass(type(func.value), VMCCallable):
                     raise TypeError(f'{type(func.value).__name__!r} object is not callable')
 
-                func.value(*pyArgs, caller=caller, callerOutput=callerNextOutput, instance=instance, scope=outerScope | innerScope)
-    
-def compileAndBuildFunction(baseNode: Tree, instance: Instance, instanceScope: datatypes.Scope, name: str) -> tuple[VMCEntity, str]:
-    '''
-    Compile function AST into entities and place them in the instance.
-    '''
-    function_body = baseNode.children[0]
-    function_statements = function_body.children
-    function_scope: datatypes.Scope = {}
-    
-    entryPoint = CompRelayEntity(name, 0, True, instance)
-    buildStatementBlock(function_statements, instance, instanceScope, function_scope, entryPoint, "OnTrigger")
-    
+                func.value(*pyArgs, caller=entryPoint, callerOutput="OnTrigger", instance=instance, scope=outerScope | innerScope)
+                
+            case "flowcontrol_statement":
+                fc_type = statement.children[0].data
+                match fc_type:
+                    case "delayed_statement":
+                        delay = datatypes.convertArgument(statement.children[0].children[0])
+                        nextEnt, nextInput = buildStatementBlock(
+                            statement.children[1].children,
+                            instance,
+                            instanceScope | outerScope,
+                            innerScope,
+                            innerScope,
+                            "OnTrigger",
+                            nodeName,
+                            delay
+                        )
+                        instance.connections.append(Connection(
+                            entryPoint,
+                            "OnTrigger",
+                            nextEnt,
+                            nextInput
+                        ))
+                        
+            case unknown_func_statement_type:
+                raise NotImplementedError(f'unknown function statement type {unknown_func_statement_type}')
+            
     return (entryPoint, "Trigger")
     
 def processInputFunction(statement: Tree, instance: Instance, scope: datatypes.Scope):
@@ -117,7 +134,14 @@ def processInputFunction(statement: Tree, instance: Instance, scope: datatypes.S
             else:
                 raise NameError(f'instance output {outputName!r} not defined')
         case "function_body":
-            targetEnt, targetInput = compileAndBuildFunction(effectnode, instance, scope, f'func_{originator.targetname}.{originator_output}_{hash(effectnode):X}')
+            targetEnt, targetInput = buildStatementBlock(
+                effect_type_node.children[0].children,
+                instance,
+                scope,
+                {},
+                originator,
+                originator_output,
+                f'func_{originator.targetname}.{originator_output}')
         case "entity_output_effect":
             raise NotImplementedError("entity_output_effect is not ready yet")
         
@@ -259,7 +283,7 @@ def processInstance(data: Tree, filename: str):
             processStatement(statement, instance, instanceScope)
         except Exception as e:
             print(f'[{filename}:{statement.meta.line}] error: {e.args[0]}')
-            sys.exit(2)
+            sys.exit(3)
             
     if args.full_dump_filename:
         with open(args.full_dump_filename, 'a') as dump:

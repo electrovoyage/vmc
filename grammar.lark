@@ -49,15 +49,20 @@ entity_output: entity_input
 instance_output_effect: NAME ";"
 entity_output_effect: entity_output ";"
 
-function_body: "{" function_statement* "}"
+function_body: "{" func_statements "}"
 // TODO: statements can be far more.
 ?function_statement: var_inplace_unary_op_post
                   | var_inplace_unary_op_pre
                   | function_call
+                  | flowcontrol_statement
 var_inplace_unary_op_post: NAME INPLACE_UNARY_OP ";"
 var_inplace_unary_op_pre: INPLACE_UNARY_OP NAME ";"
 function_call: NAME func_call_args_block ";"
+?flowcontrol_statement: delayed_statement "{" func_statements "}"
+delayed_statement: "delayed" "(" number_value ")"
+func_statements: function_statement*
 
+?number_value: INT_VALUE | FLOAT_VALUE
 BOOL_VALUE: "true" | "false"
 INT_VALUE: /\d+/
 FLOAT_VALUE: /\d+\.\d+/

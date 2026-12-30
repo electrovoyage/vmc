@@ -7,11 +7,11 @@ instance delayedRetrigger {
 
     in -> {
         out();
-        /*delayed(3.0) {
+        delayed(3.0) {
             out();
-            delayed(3.0) {
-                out();
-            }
-        }*/
+            //delayed(3.0) {
+            //    out();
+            //}
+        }
     }
 }
