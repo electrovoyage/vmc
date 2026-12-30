@@ -10,6 +10,8 @@ class VMCConstructor[T]:
     method: Callable[[Any], T]
     arguments: list[type]
 
+# Key: VMC type name
+# Value: Python constructor functions
 registeredConstructors: dict[str, list[VMCConstructor]] = {}
 
 def vmcConstructor(typeName: str, *arguments: list[type]) -> Callable:

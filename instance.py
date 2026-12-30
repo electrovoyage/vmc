@@ -1,6 +1,7 @@
 from special_entities import CompRelayEntity, InstanceProxy
 from typing import TypeVar
 from entity import *
+import constructor
 
 Instance = type
 T = TypeVar("T")
@@ -9,7 +10,7 @@ class InstanceOutput(CompRelayEntity):
     '''
     Named instance output, represented by a `comp_relay` firing at the proxy.
     '''
-    def __init__(self, targetname, parent: Instance):
+    def __init__(self, targetname: str, parent: Instance):
         super().__init__(targetname, 0, True, parent, False)
         
         parent.connections.append(Connection(
@@ -55,6 +56,9 @@ class Instance:
         this.name = name
         
         this.proxy = InstanceProxy(this)
+        
+    def __repr__(this) -> str:
+        return f'<Instance {this.name}>'
         
     def resolveTemplateParameter[T](this, name: str) -> T:
         raise NotImplementedError("template parameters are currently unsupported")

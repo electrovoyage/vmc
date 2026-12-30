@@ -2,10 +2,11 @@ start: instance+
 instance: instancetempls* "instance" instance_name subclassdecl? "{" statement+ "}"
 instance_name: NAME
 
-instancetempls: "<template " instancetempltype ">"
+instancetempls: "template" "<" instancetempltype ">"
 ?instancetempltype: inttempl | parmtempl
 
 inttempl: "int" NAME
+// TODO: allow usage of parms elsewhere.
 parmtempl: "parm" PARMNAME
 
 subclassdecl: "extends" NAME
@@ -70,6 +71,7 @@ SINGLELINE_COMMENT: "//" /.*/ NEWLINE
 // Asterisk already implies optional, but it's greedy. Question mark undoes that.
 // This means /* ... */ /* ... */ isn't picked up as one big multiline comment
 MULTILINE_COMMENT: "/*" /.*?/s "*/"
+SEMICOLON: ";"
 
 %import common.WS
 %import common.ESCAPED_STRING

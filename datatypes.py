@@ -41,6 +41,8 @@ INPUT = 'Input'
 OUTPUT = 'Output'
 ENTITY = "Entity"
 
+basicDataTypes = (BOOL, INT, FLOAT, 'str')
+
 def getRealDataType(vartype: Tree) -> tuple[bool, str | None]:
     '''
     If given `vartype` is an `arraytype`, return `true` and its `basicvartype`.
@@ -82,29 +84,47 @@ registeredDataTypes: dict[str, type] = {
     "Counter": CounterEntity
 }
 
+assignmentToPyType: dict[str, type] = {
+    "intassignment": int,
+    "floatassignment": float,
+    "boolassignment": bool,
+    "stringassignment": str
+}
+
+# Key = type
+# Value = types the key type can be implicitly converted to
+possibleConversions: dict[type, list[type]] = {
+    int: (float, int),
+    float: (float, ),
+    bool: (float, int, bool),
+    str: (str, )
+}
+
+def convertArgument(argument: Token) -> object:
+    '''
+    Convert one argument (e.g. as seen in `func_arguments`) to a Python object of the appropriate type.
+    '''
+    match argument.type:
+        case "BOOL_VALUE":
+            if str(argument) in ("true", "1"): return True
+            elif str(argument) in ("false", "0"): return False
+        case "INT_VALUE":
+            return int(argument)
+        case "FLOAT_VALUE":
+            return float(argument)
+        case "STRING_VALUE" | "ESCAPED_STRING":
+            # Strings are already escaped and quoted
+            return eval(argument, {}, {})
+        
+    raise TypeError(f"{argument} could not be converted to a Python object (unknown type {argument.type})")
+
 def convertArguments(args: list[Token]) -> list[object]:
     '''
     Convert a `func_arguments` node into a list of the appropriate data type objects.
     '''
     converted: list[object] = []
     for argument in args:
-        current_value: object = None
-        match argument.type:
-            case "BOOL_VALUE":
-                if str(argument) in ("true", "1"): current_value = True
-                elif str(argument) in ("false", "0"): current_value = False
-            case "INT_VALUE":
-                current_value = int(argument)
-            case "FLOAT_VALUE":
-                current_value = float(argument)
-            case "STRING_VALUE":
-                # Strings are already escaped and quoted
-                current_value = eval(argument, {}, {})
-        
-        if current_value is None:
-            raise ValueError(f"failed to convert argument {str(argument)!r} to {argument.type}")
-        
-        converted.append(current_value)
+        converted.append(convertArgument(argument))
         
     return converted
 
