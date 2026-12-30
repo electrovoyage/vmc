@@ -1,7 +1,7 @@
 from special_entities import CompRelayEntity
+from vmccallable import VMCCallable
 from typing import TypeVar
 from entity import *
-import constructor
 
 Instance = type
 T = TypeVar("T")
@@ -20,13 +20,21 @@ class InstanceProxy(VMCEntity, InstanceIOEntity):
     def __init__(self, parent: object):
         super().__init__(False, {"targetname": "proxy"}, parent, self.classname)
 
-class InstanceOutput(CompRelayEntity, InstanceIOEntity):
+class InstanceOutput(CompRelayEntity, InstanceIOEntity, VMCCallable):
     '''
     Named instance output, represented by a `comp_relay` firing at the proxy.
     '''
     def __init__(this, targetname: str, parent: Instance):
         super().__init__(targetname, 0, True, parent, False)
         parent.outputs.append(this)
+        
+    def __call__(this, *args, caller: VMCEntity, callerOutput: str, **kwargs):
+        this.parent.connections.append(Connection(
+            caller,
+            callerOutput,
+            this,
+            "Trigger"
+        ))
 
 class InstanceInput(CompRelayEntity, InstanceIOEntity):
     '''

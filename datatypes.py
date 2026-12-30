@@ -154,3 +154,5 @@ class ArrayVariable[T](Variable[list[T]]):
     '''
     Object that holds data about a VMC array-type variable.
     '''
+    
+Scope = dict[str, Variable]

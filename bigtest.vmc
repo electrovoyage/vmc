@@ -3,7 +3,7 @@ instance delayedRetrigger {
     Input in;
     Output out;
 
-    in->out;
+    //in->out;
 
     in -> {
         out();

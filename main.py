@@ -1,6 +1,6 @@
+from vmccallable import VMCCallable
 from lark import Lark, Tree, Token
 from special_entities import *
-from typing import Any
 import lark.exceptions
 from instance import *
 import constructor
@@ -21,7 +21,38 @@ args = parser.parse_args()
 with open("grammar.lark", "r") as f:
     lexer = Lark(f.read(), propagate_positions=True)
     
-def processInputFunction(statement: Tree, instance: Instance, scope: dict[str, object]):
+def buildStatementBlock(statements: list[Tree], instance: Instance, instanceScope: datatypes.Scope, outerScope: datatypes.Scope, caller: VMCEntity, callerNextOutput: str):
+    innerScope: datatypes.Scope = {}
+    for statement in statements:
+        statement_type = statement.data
+        statement_data = statement.children
+        
+        match statement_type:
+            case "function_call":
+                func_name, args_node = statement_data
+                pyArgs = datatypes.convertArguments(args_node.children)
+                func: datatypes.Variable | None = instanceScope.get(func_name, None)
+                if func is None:
+                    raise NameError(f'no function or output named {str(func_name)!r} in instance scope')
+                elif not issubclass(type(func.value), VMCCallable):
+                    raise TypeError(f'{type(func.value).__name__!r} object is not callable')
+
+                func.value(*pyArgs, caller=caller, callerOutput=callerNextOutput, instance=instance, scope=outerScope | innerScope)
+    
+def compileAndBuildFunction(baseNode: Tree, instance: Instance, instanceScope: datatypes.Scope, name: str) -> tuple[VMCEntity, str]:
+    '''
+    Compile function AST into entities and place them in the instance.
+    '''
+    function_body = baseNode.children[0]
+    function_statements = function_body.children
+    function_scope: datatypes.Scope = {}
+    
+    entryPoint = CompRelayEntity(name, 0, True, instance)
+    buildStatementBlock(function_statements, instance, instanceScope, function_scope, entryPoint, "OnTrigger")
+    
+    return (entryPoint, "Trigger")
+    
+def processInputFunction(statement: Tree, instance: Instance, scope: datatypes.Scope):
     '''
     Process one input function, as defined in the grammar file.
     '''
@@ -86,7 +117,7 @@ def processInputFunction(statement: Tree, instance: Instance, scope: dict[str, o
             else:
                 raise NameError(f'instance output {outputName!r} not defined')
         case "function_body":
-            raise NotImplementedError("functions are not ready yet")
+            targetEnt, targetInput = compileAndBuildFunction(effectnode, instance, scope, f'func_{originator.targetname}.{originator_output}_{hash(effectnode):X}')
         case "entity_output_effect":
             raise NotImplementedError("entity_output_effect is not ready yet")
         
@@ -95,7 +126,7 @@ def processInputFunction(statement: Tree, instance: Instance, scope: dict[str, o
     newConnection = Connection(originator, originator_output, targetEnt, targetInput)
     instance.connections.append(newConnection)
         
-def processStatement(statement: Tree, instance: Instance, scope: dict[str, object]):
+def processStatement(statement: Tree, instance: Instance, scope: datatypes.Scope):
     '''
     Process one statement, as defined in the grammar file.
     '''
@@ -222,7 +253,7 @@ def processInstance(data: Tree, filename: str):
     instance = Instance(name)
     
     # for instance-scope variables (fields)
-    instanceScope: dict[str, datatypes.Variable[Any]] = {}
+    instanceScope: datatypes.Scope = {}
     for statement in data.find_data("statement"):
         try:
             processStatement(statement, instance, instanceScope)
@@ -243,13 +274,12 @@ def processInstance(data: Tree, filename: str):
             for output in instance.outputs:
                 dump.write(f'  {output.targetname}\n')
                 
-            dump.write('Entities (excluding I/O):\n')
+            dump.write('Entities:\n')
             entities_written = 0
             for entity in instance.entities:
-                if issubclass(type(entity), InstanceIOEntity): continue
-                dump.write(f'  {'extern ' if entity.extern else ''}{entity._classname}')
+                dump.write(f'  {'extern ' if entity.extern else ''}{entity._classname}\n')
                 for key, value in entity.keyvalues.items():
-                    dump.write(f'    {key}: {value}')
+                    dump.write(f'  - {key}: {value}\n')
                     
                 entities_written += 1
                 
