@@ -9,7 +9,12 @@ import argparse
 import sys
 
 parser = argparse.ArgumentParser("vmc")
-parser.add_argument('-di', "--dump-instance-scope", help="Print the variables in each instance's scope. Intended for debugging.", action='store_true')
+
+dump_group = parser.add_mutually_exclusive_group()
+
+dump_group.add_argument('-di', "--dump-instance-scope", help="Print the variables in each instance's scope. Intended for debugging.", action='store_true')
+dump_group.add_argument('-fd', '--full-dump', help='Output all generated instance information to indicated file for debugging.', type=str, dest='full_dump_filename')
+
 parser.add_argument("FILES", type=str, action='append')
 args = parser.parse_args()
 
@@ -223,7 +228,36 @@ def processInstance(data: Tree, filename: str):
             print(f'[{filename}:{statement.meta.line}] error: {e.args[0]}')
             sys.exit(2)
             
-    if args.dump_instance_scope:
+    if args.full_dump_filename:
+        with open(args.full_dump_filename, 'a') as dump:
+            dump.write(f'\nFile: {filename}\n')
+            dump.write(f'Instance: {instance.name}\n')
+            
+            dump.write('Inputs:\n')
+            for input_ in instance.inputs:
+                dump.write(f'  {input_.targetname}\n')
+                
+            dump.write('Outputs:\n')
+            for output in instance.outputs:
+                dump.write(f'  {output.targetname}\n')
+                
+            dump.write('Entities (excluding I/O):\n')
+            entities_written = 0
+            for entity in instance.entities:
+                if issubclass(type(entity), InstanceIOEntity): continue
+                dump.write(f'  {'extern ' if entity.extern else ''}{entity._classname}')
+                for key, value in entity.keyvalues.items():
+                    dump.write(f'    {key}: {value}')
+                    
+                entities_written += 1
+                
+            if entities_written == 0: dump.write('  <none>\n')
+            
+            dump.write('Connections:\n')
+            for connection in instance.connections:
+                dump.write(f'  {connection.originator.targetname}.{connection.output} -> {connection.target.targetname}.{connection.input_}\n')
+            
+    elif args.dump_instance_scope:
         print('- dumping scope')
         for name, variable in instanceScope.items():
             print(f'{name}: {variable.value}')
@@ -241,6 +275,11 @@ def processOneFile(path: str):
     
     for instanceTree in tree.children:
         processInstance(instanceTree, path)
+        
+if args.full_dump_filename:
+    # clear the file
+    with open(args.full_dump_filename, 'w') as f:
+        f.write('-- VMC instance information dump --')
         
 for file in args.FILES:
     processOneFile(file)

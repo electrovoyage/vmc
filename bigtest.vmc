@@ -5,13 +5,13 @@ instance delayedRetrigger {
 
     in->out;
 
-    /*in -> {
+    in -> {
         out();
         /*delayed(3.0) {
             out();
             delayed(3.0) {
                 out();
             }
-        }
-    }*/
+        }*/
+    }
 }
