@@ -120,7 +120,7 @@ def convertArgument(argument: Token) -> object:
 
 def convertArguments(args: list[Token]) -> list[object]:
     '''
-    Convert a `func_arguments` node into a list of the appropriate data type objects.
+    Convert a `func_arguments` node's children into a list of the appropriate data type objects.
     '''
     converted: list[object] = []
     for argument in args:
