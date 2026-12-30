@@ -87,6 +87,8 @@ def processInputFunction(statement: Tree, instance: Instance, scope: dict[str, o
                 raise NameError(f'instance output {outputName!r} not defined')
         case "function_body":
             raise NotImplementedError("functions are not ready yet")
+        case "entity_output_effect":
+            raise NotImplementedError("entity_output_effect is not ready yet")
         
     # We know who starts the function and its effect, so all that's
     # left to do is link the cause and effect.
