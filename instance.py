@@ -18,7 +18,7 @@ class InstanceProxy(VMCEntity, InstanceIOEntity):
     classname = "func_instance_io_proxy"
     
     def __init__(self, parent: object):
-        super().__init__(True, {"targetname": "proxy"}, parent, self.classname)
+        super().__init__(False, {"targetname": "proxy"}, parent, self.classname)
 
 class InstanceOutput(CompRelayEntity, InstanceIOEntity):
     '''
